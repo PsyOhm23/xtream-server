@@ -1126,7 +1126,7 @@ def serve_thumb(stream_id):
     return send_file(path, mimetype="image/jpeg", conditional=True)
 
 
-_DEMO_ART_KINDS = {"movies", "series", "backdrops"}
+_DEMO_ART_KINDS = {"movies", "series", "backdrops", "channels", "episodes"}
 
 
 @app.route("/demo-art/<kind>/<filename>")
@@ -1240,10 +1240,13 @@ def series_info_payload(episodes):
     for season in sorted(int(key) for key in episodes_by_season):
         rows = sorted(episodes_by_season[str(season)], key=lambda item: (item[0] == 0, item[0]))
         season_label = "Season" if episodes[0].get("lang") == "en" else "Saison"
+        season_plot = rows[0][1].get("season_overview") or meta.get("overview") or ""
         seasons.append({
             "name": f"{season_label} {season}",
             "episode_count": str(len(rows)),
-            "overview": meta.get("overview") or "",
+            "overview": season_plot,
+            "plot": season_plot,
+            "description": season_plot,
             "air_date": release,
             "cover": poster,
             "cover_tmdb": cover_tmdb,

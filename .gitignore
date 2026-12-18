@@ -14,6 +14,9 @@ rename_log.json
 server.log
 thumbs/
 
+# Poster plates and other intermediates. Finished JPEGs stay in demo_art/.
+build/
+
 # Python
 *.pyc
 __pycache__/

@@ -6,7 +6,8 @@ It does not write a static library file.
 
 # How many generated items to add in each category.
 # Hero movies below are extra and always stay at the front of VOD.
-MOVIES_PER_CAT = 8
+# Sixteen films: the newer plates, then the previous plates kept beside them.
+MOVIES_PER_CAT = 16
 SERIES_PER_CAT = 8
 LIVE_PER_CAT = 8
 
@@ -220,10 +221,26 @@ HERO_SERIES = {
         "year": 2024,
         "rating": "8.4",
         "fr": {
-            "title": "Crête boréale",
-            "overview": "Une équipe de photographes traverse les hauts plateaux nordiques, entre refuges isolés et nuits sous les aurores.",
+            "title": "Boreal Ridge",
+            "overview": (
+                "Une équipe de photographes traverse les hauts plateaux nordiques, entre refuges isolés et nuits sous les aurores. "
+                "Le premier voyage reste sur le massif : bivouac, crête, tempête, puis la descente vers les fjords. "
+                "Un an plus tard, la même équipe reprend la mer vers les îles extérieures, un phare abandonné et un dernier camp avant le retour."
+            ),
             "director": "Claire Moreau",
             "cast": "Camille Laurent, Julien Mercier, Nadia Benali",
+            "seasons": {
+                1: (
+                    "La première saison suit l'installation du camp au pied du massif et la progression le long des arêtes. "
+                    "Le vent ferme un itinéraire, l'aube découvre la vallée, puis une tempête enferme l'équipe dans un refuge avec deux glaciologues. "
+                    "La descente vers les fjords et une dernière nuit d'aurores ferment le voyage."
+                ),
+                2: (
+                    "La seconde saison reprend un an plus tard, vers les îles les plus éloignées. "
+                    "Le bateau avance dans la brume, une vieille carte mène à un phare, et la marée menace le matériel sur la presqu'île. "
+                    "Les jours raccourcissent. Avant de rentrer, l'équipe relit ses carnets et choisit les images qu'elle garde."
+                ),
+            },
             "episodes": {
                 1: [
                     ("Camp de base", "L'équipe installe son premier bivouac au pied du massif avant la tombée de la nuit."),
@@ -245,9 +262,25 @@ HERO_SERIES = {
         },
         "en": {
             "title": "Boreal Ridge",
-            "overview": "A photojournalist team crosses remote northern ridges, documenting mountain shelters and shifting winter light.",
+            "overview": (
+                "A photojournalist team crosses remote northern ridges, documenting mountain shelters and shifting winter light. "
+                "The first journey stays on the massif: a base camp, a closed ridge, a storm, then the walk down to the fjords. "
+                "A year later the same crew takes a boat toward the outer islands, an abandoned lighthouse, and one last camp before the trip home."
+            ),
             "director": "Claire Moreau",
             "cast": "Hannah Reid, Liam Bennett, Maya Patel",
+            "seasons": {
+                1: (
+                    "The first season follows the camp pitched under the ridge and the push along the exposed spine. "
+                    "Wind closes one route, sunrise opens the valley, and a storm shuts the crew in a hut with two field researchers. "
+                    "The descent to the fjords and a final night of aurora close the journey."
+                ),
+                2: (
+                    "The second season picks up a year later, toward the outermost islands. "
+                    "The boat moves through fog, an old chart leads to a lighthouse, and the tide threatens the gear left on a headland. "
+                    "The days shorten. Before leaving, the crew reads back its notes and chooses the frames it will keep."
+                ),
+            },
             "episodes": {
                 1: [
                     ("Base Camp", "The team pitches its first camp beneath the ridge as twilight settles over the valley."),
@@ -274,12 +307,12 @@ HERO_SERIES = {
 DEMO_OVERVIEWS = {
     "fr": {
         "movie": [
-            "Sur une côte battue par les vents, un archiviste retrouve un enregistrement qui bouleverse l'histoire de sa ville.",
-            "Deux scientifiques en mission polaire suivent un signal inconnu sous la banquise et remettent en question leur expédition.",
-            "Une jeune navigatrice traverse l'archipel à la recherche d'un phare oublié avant la saison des tempêtes.",
-            "Au cœur d'une métropole nocturne, un technicien son découvre un message caché dans des bandes magnétiques.",
-            "Un documentaire immersif suit le quotidien d'artisans et d'explorateurs à travers quatre saisons.",
-            "Lors d'un voyage ferroviaire hivernal, trois inconnus croisent leurs récits autour d'une mystérieuse carte ancienne.",
+            "Sur une côte battue par les vents, un archiviste retrouve un enregistrement qui bouleverse l'histoire de sa ville. La bande a été rangée avec les mauvaises affaires, et personne au dépôt ne se souvient de l'avoir cataloguée. Plus il en restitue le son, plus les témoins encore vivants se taisent.",
+            "Deux scientifiques en mission polaire suivent un signal inconnu sous la banquise et remettent en question leur expédition. Le relevé revient toutes les nuits, à la même heure, un peu plus proche de la station. Leur rapport officiel parle d'un défaut d'antenne. Le carnet de bord, lui, raconte autre chose.",
+            "Une jeune navigatrice traverse l'archipel à la recherche d'un phare oublié avant la saison des tempêtes. Les cartes récentes l'ont effacé, mais les pêcheurs donnent encore le cap de mémoire. Elle arrive avec trois jours d'avance sur le mauvais temps, et un phare dont la lanterne tourne encore.",
+            "Au cœur d'une métropole nocturne, un technicien son découvre un message caché dans des bandes magnétiques. Le studio qui les a commandées a fermé depuis dix ans. Chaque bobine ajoute une phrase, et la dernière donne une adresse qui existe toujours.",
+            "Un documentaire immersif suit le quotidien d'artisans et d'explorateurs à travers quatre saisons. Rien n'est commenté en voix off : le film reste sur les gestes, les attentes et les outils usés. L'hiver ramène les mêmes personnes aux mêmes établis, un peu plus marquées.",
+            "Lors d'un voyage ferroviaire hivernal, trois inconnus croisent leurs récits autour d'une mystérieuse carte ancienne. Le train est bloqué une nuit entre deux gares. Au matin, la carte a changé de poche, et l'un des trois est descendu sans que le contrôleur l'ait vu.",
         ],
         "series": [
             "Chaque épisode suit le parcours croisé de voyageurs et d'observateurs confrontés à des paysages extrêmes.",
@@ -308,12 +341,12 @@ DEMO_OVERVIEWS = {
     },
     "en": {
         "movie": [
-            "Along a windswept coastline, an archivist uncovers a tape recording that reshapes the town's history.",
-            "Two researchers on a polar station trace an unexplained signal beneath the ice shelf.",
-            "A young sailor crosses the outer archipelago in search of a forgotten lighthouse before winter storms arrive.",
-            "In a quiet midnight city, an audio engineer finds a hidden sequence inside restored reel-to-reel tapes.",
-            "An immersive feature following craftspeople and field explorers through four changing seasons.",
-            "During an overnight winter train journey, three strangers compare notes around a weathered regional map.",
+            "Along a windswept coastline, an archivist uncovers a tape recording that reshapes the town's history. The reel was filed with the wrong estate, and nobody at the archive remembers cataloguing it. The more of it he restores, the quieter the remaining witnesses become.",
+            "Two researchers on a polar station trace an unexplained signal beneath the ice shelf. It returns every night, at the same hour, a little closer to the hut. The official report calls it an antenna fault. The station log describes something else.",
+            "A young sailor crosses the outer archipelago in search of a forgotten lighthouse before winter storms arrive. Recent charts have dropped it, but the fishing crews still give the heading from memory. She makes land with three days to spare, and finds the lamp still turning.",
+            "In a quiet midnight city, an audio engineer finds a hidden sequence inside restored reel-to-reel tapes. The studio that ordered them closed ten years ago. Each reel adds a sentence, and the last one names an address that is still occupied.",
+            "An immersive feature follows craftspeople and field explorers through four changing seasons. There is no narration: the film stays on the work, the waiting, and the worn tools. Winter brings the same people back to the same benches, a little more marked.",
+            "During an overnight winter train journey, three strangers compare notes around a weathered regional map. The train sits still between stations until morning. By then the map has changed pockets, and one of the three has left without the conductor noticing.",
         ],
         "series": [
             "Each episode follows travelers and field observers navigating remote terrain and shifting conditions.",

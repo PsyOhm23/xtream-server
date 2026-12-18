@@ -8,9 +8,12 @@ os.environ.setdefault(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.example.json"),
 )
 
+import demo_channels
 import demo_config
 import demo_epg
 import demo_generator
+import demo_posters
+import demo_series
 import server
 
 
@@ -33,7 +36,8 @@ class TestDemoCatalog(unittest.TestCase):
         en_live = next(item for item in english if item["stream_id"] == fr_live["stream_id"])
         self.assertEqual(fr_live["category_name"], "Divertissement")
         self.assertEqual(en_live["category_name"], "Entertainment")
-        self.assertNotEqual(fr_live["name"], en_live["name"])
+        self.assertEqual(fr_live["name"], en_live["name"])
+        self.assertNotEqual(fr_live["meta"]["overview"], en_live["meta"]["overview"])
 
     def test_heroes_lead_vod_and_keep_real_tmdb_ids(self):
         movies = [item for item in demo_generator.build_catalog("demo") if item["kind"] == "movie"]
@@ -56,11 +60,23 @@ class TestDemoCatalog(unittest.TestCase):
         self.assertTrue(all(item["meta"]["backdrop"].startswith("/demo-art/backdrops/") for item in generated))
         animation = [item for item in generated if item["category_id"] == "20"]
         self.assertEqual(len({item["meta"]["poster"] for item in animation}), len(animation))
-        allowed = set(demo_config.TITLE_WORDS["fr"]["adjectives"] + demo_config.TITLE_WORDS["fr"]["nouns"])
+        titles = {
+            entry["title"]
+            for entries in demo_posters.MOVIES.values()
+            for entry in entries
+        }
+        english = {
+            item["stream_id"]: item
+            for item in demo_generator.build_catalog("demo_en")
+            if item["kind"] == "movie"
+        }
         for item in generated:
-            parts = item["meta"]["title"].split()
-            self.assertEqual(len(parts), 2)
-            self.assertTrue(all(part in allowed for part in parts))
+            self.assertIn(item["meta"]["title"], titles)
+            self.assertTrue(item["meta"]["poster"].endswith(".jpg"))
+            self.assertNotIn("_fr.jpg", item["meta"]["poster"])
+            other = english[item["stream_id"]]
+            self.assertEqual(item["meta"]["poster"], other["meta"]["poster"])
+            self.assertEqual(item["meta"]["title"], other["meta"]["title"])
 
     def test_recent_rows_do_not_repeat_the_home_categories(self):
         catalog = demo_generator.build_catalog("demo_fr")
@@ -97,7 +113,12 @@ class TestDemoCatalog(unittest.TestCase):
         videos = demo_generator.build_catalog("demo_fr")
         live = [item for item in videos if item["kind"] == "live"]
         self.assertEqual(len(live), len(demo_config.LIVE_CATEGORIES) * demo_config.LIVE_PER_CAT)
-        self.assertTrue(live[0]["meta"]["poster"].startswith("https://api.dicebear.com/"))
+        self.assertEqual(live[0]["name"], "Nova")
+        self.assertEqual(live[0]["meta"]["poster"], "/demo-art/channels/nova.jpg")
+        self.assertEqual(
+            len({item["meta"]["poster"] for item in live}),
+            len(live),
+        )
         self.assertEqual(live[0]["epg_channel_id"], f"ch_{live[0]['stream_id']}")
         series_id = 30000 + 30 * 100 + 1
         episodes = [item for item in videos if item["series_id"] == series_id]
@@ -105,19 +126,50 @@ class TestDemoCatalog(unittest.TestCase):
         self.assertEqual(episodes[0]["duration_secs"], 1800)
         self.assertEqual(episodes[0]["container_extension"], "mp4")
         self.assertTrue(episodes[0]["meta"]["poster"].startswith("/demo-art/series/"))
-        self.assertEqual(episodes[0]["episode_image"], episodes[0]["meta"]["poster"])
+        self.assertNotEqual(episodes[0]["episode_image"], episodes[0]["meta"]["poster"])
+        self.assertEqual(
+            len({item["episode_image"] for item in episodes}),
+            len(episodes),
+        )
+
+    def test_series_plots_belong_to_the_show(self):
+        slugs = {
+            entry["slug"]
+            for entries in demo_posters.SERIES.values()
+            for entry in entries
+        }
+        self.assertEqual(slugs - set(demo_series.SHOWS), {"aurora_photographer"})
+        english = [
+            item for item in demo_generator.build_catalog("demo_en")
+            if item["series_id"] == 33202
+        ]
+        french = [
+            item for item in demo_generator.build_catalog("demo_fr")
+            if item["series_id"] == 33202
+        ]
+        expected = demo_series.copy_for("rain_tyrannosaur", "en")
+        self.assertEqual(english[0]["meta"]["title"], "Rain Jaw")
+        self.assertEqual(english[0]["meta"]["overview"], expected["overview"])
+        self.assertEqual(english[0]["episode_title"], expected["episodes"][1][0][0])
+        self.assertEqual(english[0]["episode_plot"], expected["episodes"][1][0][1])
+        self.assertNotEqual(french[0]["meta"]["overview"], english[0]["meta"]["overview"])
+        self.assertEqual(len({item["episode_title"] for item in english}), 12)
 
     def test_hero_series_uses_curated_copy_in_both_languages(self):
         fr_episodes = [item for item in demo_generator.build_catalog("demo_fr") if item["series_id"] == 33201]
         en_episodes = [item for item in demo_generator.build_catalog("demo_en") if item["series_id"] == 33201]
         self.assertEqual(len(fr_episodes), 12)
         self.assertEqual(len(en_episodes), 12)
-        self.assertEqual(fr_episodes[0]["meta"]["title"], "Crête boréale")
+        self.assertEqual(fr_episodes[0]["meta"]["title"], "Boreal Ridge")
         self.assertEqual(en_episodes[0]["meta"]["title"], "Boreal Ridge")
         self.assertEqual(fr_episodes[0]["episode_title"], "Camp de base")
         self.assertEqual(en_episodes[0]["episode_title"], "Base Camp")
         self.assertEqual(fr_episodes[-1]["season"], 2)
         self.assertEqual(en_episodes[-1]["episode_title"], "Final Camp")
+        self.assertNotEqual(fr_episodes[0]["meta"]["overview"], fr_episodes[0]["season_overview"])
+        self.assertNotEqual(fr_episodes[0]["season_overview"], fr_episodes[-1]["season_overview"])
+        self.assertIn("/demo-art/episodes/aurora_photographer_s01e01.jpg", fr_episodes[0]["episode_image"])
+        self.assertNotEqual(fr_episodes[0]["episode_image"], fr_episodes[1]["episode_image"])
 
 
 class TestDemoApi(unittest.TestCase):
@@ -172,20 +224,32 @@ class TestDemoApi(unittest.TestCase):
         plain_info = plain.get_json()["info"]
         self.assertNotIn("tmdb_id", plain_info)
         self.assertTrue(plain_info["movie_image"].startswith("http://localhost/demo-art/movies/"))
-        art = self.client.get("/demo-art/movies/anim_01.jpg")
+        art = self.client.get("/demo-art/movies/moon_child.jpg")
+        logo = self.client.get("/demo-art/channels/nova.jpg")
         try:
             self.assertEqual(art.status_code, 200)
             self.assertEqual(art.mimetype, "image/jpeg")
             self.assertGreater(len(art.get_data()), 1000)
+            self.assertEqual(logo.status_code, 200)
+            self.assertEqual(logo.mimetype, "image/jpeg")
+            self.assertGreater(len(logo.get_data()), 1000)
         finally:
             art.close()
+            logo.close()
         self.assertEqual(self.client.get("/demo-art/movies/../server.py").status_code, 404)
 
         series = self.client.get("/player_api.php?username=demo_en&password=demo_en&action=get_series_info&series_id=33001")
         payload = series.get_json()
         self.assertEqual(len(payload["seasons"]), 2)
         self.assertEqual(payload["seasons"][0]["name"], "Season 1")
+        season_plot = demo_series.copy_for("spotlight_seat", "en")["seasons"][1]
+        self.assertEqual(payload["seasons"][0]["overview"], season_plot)
+        self.assertEqual(payload["seasons"][0]["plot"], season_plot)
+        self.assertEqual(payload["seasons"][0]["description"], season_plot)
         self.assertEqual(len(payload["episodes"]["1"]), demo_config.EPISODES_PER_SEASON)
+        self.assertEqual(payload["info"]["plot"], demo_series.copy_for("spotlight_seat", "en")["overview"])
+        self.assertEqual(payload["episodes"]["1"][0]["title"], "House Open")
+        self.assertTrue(payload["episodes"]["1"][0]["info"]["plot"])
         self.assertEqual(payload["episodes"]["1"][0]["container_extension"], "mp4")
         self.assertEqual(payload["episodes"]["1"][0]["info"]["duration_secs"], 1800)
         self.assertNotIn("tmdb", payload["info"])

@@ -56,6 +56,8 @@ A lightweight, high-performance Flask-based Xtream Codes API compatible IPTV ser
    }
    ```
 
+Demo posters, channel logos, and series plots are described in [demo_art/README.md](demo_art/README.md).
+
 4. **Run the server**:
    ```bash
    python3 server.py

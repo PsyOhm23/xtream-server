@@ -8,6 +8,9 @@ import threading
 from faker import Faker
 
 import demo_config
+import demo_channels
+import demo_posters
+import demo_series
 
 _LOCK = threading.Lock()
 _FAKERS = {
@@ -108,6 +111,9 @@ def _generated_movies(lang):
         for index in range(1, demo_config.MOVIES_PER_CAT + 1):
             stream_id = 20000 + int(category["id"]) * 100 + index
             fields = _seeded(lang, stream_id, "movie")
+            entry, poster = _catalog_art("movies", category["id"], index)
+            fields["title"] = entry["title"]
+            fields["year"] = entry["year"]
             # Sci-Fi and Animation are the first two home rows.
             # Generated films there stay older so they are not repeated above.
             if category["id"] == "22":
@@ -126,7 +132,7 @@ def _generated_movies(lang):
                 director=fields["director"],
                 cast=fields["cast"],
                 rating=fields["rating"],
-                poster=_pick(_MOVIE_POSTERS[category["id"]], stream_id),
+                poster=poster,
                 backdrop=_pick(_BACKDROPS[category["id"]], stream_id),
                 tmdb_id=0,
                 duration_secs=fields["duration_secs"],
@@ -157,7 +163,16 @@ def _series(lang):
                 show_cast = show["cast"]
                 show_rating = show["rating"]
                 show_year = show["year"]
-            poster = _pick(_SERIES_POSTERS[category["id"]], series_id)
+            entry, poster = _catalog_art("series", category["id"], index)
+            copy = None if hero else demo_series.copy_for(entry["slug"], lang)
+            if not hero:
+                show_title = entry["title"]
+                show_year = entry["year"]
+            if copy:
+                show_overview = copy["overview"]
+                show_director = copy["director"]
+                show_cast = copy["cast"]
+                show_rating = copy["rating"]
             added_offset = _series_added_offset(category["id"], index)
             backdrop = _pick(_SERIES_BACKDROPS[category["id"]], series_id)
             show_meta = _meta(
@@ -174,11 +189,20 @@ def _series(lang):
             )
             for season in range(1, demo_config.SEASONS_PER_SERIES + 1):
                 hero_episodes = hero[lang]["episodes"].get(season) if hero else None
+                copy_episodes = copy["episodes"].get(season) if copy else None
+                if hero:
+                    season_overview = hero[lang].get("seasons", {}).get(season, "")
+                elif copy:
+                    season_overview = copy["seasons"].get(season, "")
+                else:
+                    season_overview = ""
                 for episode in range(1, demo_config.EPISODES_PER_SEASON + 1):
                     episode_id = series_id * 100 + season * 10 + episode
                     ep = _seeded(lang, episode_id, "episode")
                     if hero_episodes and episode - 1 < len(hero_episodes):
                         ep_title, ep_overview = hero_episodes[episode - 1]
+                    elif copy_episodes:
+                        ep_title, ep_overview = copy_episodes[episode - 1]
                     else:
                         ep_title, ep_overview = ep["title"], ep["overview"]
                     title = f"{show_title} - S{season:02d}E{episode:02d} - {ep_title}"
@@ -191,7 +215,8 @@ def _series(lang):
                         "episode_title": ep_title,
                         "episode_num": episode,
                         "episode_plot": ep_overview,
-                        "episode_image": poster,
+                        "episode_image": _episode_still(entry["slug"], season, episode),
+                        "season_overview": season_overview,
                         "episode_rating": ep["rating"],
                         "category_name": category[lang],
                         "category_id": category["id"],
@@ -215,12 +240,12 @@ def _live_channels(lang):
     for category in demo_config.LIVE_CATEGORIES:
         for index in range(1, demo_config.LIVE_PER_CAT + 1):
             stream_id = 10000 + int(category["id"]) * 100 + index
-            fields = _seeded(lang, stream_id, "live")
+            channel = demo_channels.CHANNELS[category["id"]][index - 1]
             rows.append({
                 "stream_id": stream_id,
                 "_identity": f"demo:live:{stream_id}",
-                "name": fields["title"],
-                "title": fields["title"],
+                "name": channel["name"],
+                "title": channel["name"],
                 "category_name": category[lang],
                 "category_id": category["id"],
                 "kind": "live",
@@ -231,13 +256,13 @@ def _live_channels(lang):
                 "added": _ADDED,
                 "epg_channel_id": f"ch_{stream_id}",
                 "meta": _meta(
-                    title=fields["title"],
-                    overview=fields["overview"],
+                    title=channel["name"],
+                    overview=channel[lang],
                     director="",
                     cast="",
                     rating="0",
                     year="",
-                    poster=_channel_logo(stream_id),
+                    poster=f"/demo-art/channels/{channel['slug']}.jpg",
                     backdrop=_pick(_ALL_BACKDROPS, stream_id),
                     genre=category[lang],
                     tmdb_id=0,
@@ -383,20 +408,19 @@ def _category(categories, category_id):
     return categories[0]
 
 
-# Fictional key art served by /demo-art. Eight posters per movie category,
-# four per series category. Heroes keep their real Blender posters.
-_MOVIE_POSTERS = {
-    "20": [f"/demo-art/movies/anim_{index:02d}.jpg" for index in range(1, 9)],
-    "21": [f"/demo-art/movies/scifi_{index:02d}.jpg" for index in range(1, 9)],
-    "22": [f"/demo-art/movies/thriller_{index:02d}.jpg" for index in range(1, 9)],
-    "23": [f"/demo-art/movies/doc_{index:02d}.jpg" for index in range(1, 9)],
-}
-_SERIES_POSTERS = {
-    "30": [f"/demo-art/series/original_{index:02d}.jpg" for index in range(1, 5)],
-    "31": [f"/demo-art/series/mystery_{index:02d}.jpg" for index in range(1, 5)],
-    "32": [f"/demo-art/series/adventure_{index:02d}.jpg" for index in range(1, 5)],
-    "33": [f"/demo-art/series/tech_{index:02d}.jpg" for index in range(1, 5)],
-}
+def _episode_still(slug, season, episode):
+    """Wide frame for one episode. The series poster stays the cover."""
+    return f"/demo-art/episodes/{slug}_s{season:02d}e{episode:02d}.jpg"
+
+
+def _catalog_art(kind, category_id, index):
+    """One plate and the JPEG that already carries its title."""
+    pool = demo_posters.MOVIES if kind == "movies" else demo_posters.SERIES
+    entry = pool[str(category_id)][index - 1]
+    return entry, f"/demo-art/{kind}/{entry['slug']}.jpg"
+
+
+# Wide stills behind the posters. Heroes keep their real Blender art.
 _BACKDROPS = {
     "20": [f"/demo-art/backdrops/anim_{index:02d}.jpg" for index in range(1, 3)],
     "21": [f"/demo-art/backdrops/scifi_{index:02d}.jpg" for index in range(1, 3)],
@@ -417,5 +441,3 @@ def _pick(paths, stream_id):
     return paths[(int(stream_id) - 1) % len(paths)]
 
 
-def _channel_logo(stream_id):
-    return f"https://api.dicebear.com/9.x/shapes/png?seed=channel_{stream_id}&size=300"
