@@ -14,8 +14,20 @@ rename_log.json
 server.log
 thumbs/
 
-# Poster plates and other intermediates. Finished JPEGs stay in demo_art/.
+# Download scratch and other intermediates. Source plates live in demo_plates/.
 build/
+
+# Generated demo art. Heroes and the shared category stills stay tracked.
+demo_art/movies/*
+!demo_art/movies/hero_*.jpg
+demo_art/series/
+demo_art/episodes/
+demo_art/backdrops/*
+!demo_art/backdrops/hero_*.jpg
+!demo_art/backdrops/anim_*.jpg
+!demo_art/backdrops/doc_*.jpg
+!demo_art/backdrops/scifi_*.jpg
+!demo_art/backdrops/thriller_*.jpg
 
 # Python
 *.pyc

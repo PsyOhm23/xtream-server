@@ -1,9 +1,8 @@
 """Poster plates for the demo catalog.
 
-Each row is one picture. `source` "old" is the art stored in git HEAD under
-`file`. `source` "new" is the replacement that was written over that file.
-The slug names the picture. `title` is the only line drawn on the poster,
-and both demo languages use it as the catalog title.
+Each row is one picture. The raw plate lives in demo_plates/. `title` is
+the only line drawn on the poster, and both demo languages use it as the
+catalog title. Finished JPEGs are rendered from the plate and an SVG layer.
 """
 
 
@@ -134,6 +133,6 @@ SERIES = {
         _art("seaside_bikes", "old", "original_02.jpg", "Sea Bikes", 2011),
         _art("roof_greenhouse", "old", "original_03.jpg", "High Glasshouse", 2016),
         _art("empty_stage", "old", "original_04.jpg", "Empty Stage", 2009),
-        _art("empty_stage", "old", "original_04.jpg", "Empty Stage", 2009),
+        _art("festival_lights", "new", "original_05.jpg", "Rooftop Lights", 2023),
     ],
 }

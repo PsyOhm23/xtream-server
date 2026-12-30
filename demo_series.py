@@ -639,4 +639,23 @@ SHOWS = {
             ("Bow", "They take the bow for a scene they still have not rehearsed.", "Salut", "Ils saluent pour une scène qu'ils n'ont toujours pas répétée."),
         ],
     ),
+    "festival_lights": _show(
+        "7.7", "Camille Laurent", "Nora Ellis, Owen Blake, Priya Shah",
+        "A rooftop cinema opens for one summer and keeps a spare deck chair for a guest who only arrives when the string lights are on.",
+        "Un cinéma de toit ouvre pour un été et garde une chaise libre pour un invité qui n'arrive que lorsque les guirlandes sont allumées.",
+        [
+            ("First Night", "They hang the lights and count one chair more than the tickets they printed.", "Premier soir", "Ils accrochent les guirlandes et comptent une chaise de plus que les billets imprimés."),
+            ("Spare Seat", "The spare chair is warm before anyone sits in the row.", "Place libre", "La chaise libre est tiède avant que quiconque s'assoie dans la rangée."),
+            ("Wind", "A gust lifts the screen, and the film keeps playing on the neighboring wall.", "Vent", "Une rafale soulève l'écran, et le film continue sur le mur d'en face."),
+            ("Queue", "The line downstairs is longer than the roof can hold.", "File", "La file en bas est plus longue que le toit ne peut en accueillir."),
+            ("Program", "A short they did not book starts before the feature.", "Programme", "Un court qu'ils n'ont pas programmé commence avant le long métrage."),
+            ("Rain Check", "They cover the chairs. One chair stays dry without a cover.", "Averse", "Ils bâchent les chaises. Une chaise reste sèche sans bâche."),
+            ("Return", "The same guest buys a ticket in a coat from another summer.", "Retour", "Le même invité achète un billet dans un manteau d'un autre été."),
+            ("Power", "The projector fails. The string lights stay on and draw the street up.", "Panne", "Le projecteur lâche. Les guirlandes restent allumées et font monter la rue."),
+            ("Song", "Someone in the spare chair hums the missing soundtrack.", "Chanson", "Quelqu'un sur la chaise libre fredonne la bande-son manquante."),
+            ("Last Reel", "They find a reel labeled with tomorrow's date.", "Dernière bobine", "Ils trouvent une bobine datée de demain."),
+            ("Crowd", "The roof fills with neighbors who never bought a ticket.", "Foule", "Le toit se remplit de voisins qui n'ont jamais acheté de billet."),
+            ("Lights Out", "At the end of summer they take the lights down. One bulb stays warm.", "Extinction", "À la fin de l'été, ils décrochent les guirlandes. Une ampoule reste chaude."),
+        ],
+    ),
 }

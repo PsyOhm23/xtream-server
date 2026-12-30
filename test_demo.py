@@ -12,8 +12,10 @@ import demo_channels
 import demo_config
 import demo_epg
 import demo_generator
+import demo_movies
 import demo_posters
 import demo_series
+import render_demo_art
 import server
 
 
@@ -60,6 +62,9 @@ class TestDemoCatalog(unittest.TestCase):
         self.assertTrue(all(item["meta"]["backdrop"].startswith("/demo-art/backdrops/") for item in generated))
         animation = [item for item in generated if item["category_id"] == "20"]
         self.assertEqual(len({item["meta"]["poster"] for item in animation}), len(animation))
+        self.assertEqual(len({item["meta"]["backdrop"] for item in generated}), len(generated))
+        self.assertTrue(all(item["meta"]["overview"] for item in generated))
+        self.assertTrue(all(item["meta"]["director"] for item in generated))
         titles = {
             entry["title"]
             for entries in demo_posters.MOVIES.values()
@@ -76,7 +81,13 @@ class TestDemoCatalog(unittest.TestCase):
             self.assertNotIn("_fr.jpg", item["meta"]["poster"])
             other = english[item["stream_id"]]
             self.assertEqual(item["meta"]["poster"], other["meta"]["poster"])
+            self.assertEqual(item["meta"]["backdrop"], other["meta"]["backdrop"])
             self.assertEqual(item["meta"]["title"], other["meta"]["title"])
+            slug = item["meta"]["poster"].rsplit("/", 1)[-1][:-4]
+            copy = demo_movies.copy_for(slug, "fr")
+            self.assertIsNotNone(copy)
+            self.assertEqual(item["meta"]["overview"], copy["overview"])
+            self.assertEqual(item["meta"]["director"], copy["director"])
 
     def test_recent_rows_do_not_repeat_the_home_categories(self):
         catalog = demo_generator.build_catalog("demo_fr")
@@ -138,7 +149,9 @@ class TestDemoCatalog(unittest.TestCase):
             for entries in demo_posters.SERIES.values()
             for entry in entries
         }
+        self.assertEqual(len(slugs), len({entry["slug"] for entries in demo_posters.SERIES.values() for entry in entries}))
         self.assertEqual(slugs - set(demo_series.SHOWS), {"aurora_photographer"})
+        self.assertIn("festival_lights", slugs)
         english = [
             item for item in demo_generator.build_catalog("demo_en")
             if item["series_id"] == 33202
@@ -174,6 +187,7 @@ class TestDemoCatalog(unittest.TestCase):
 
 class TestDemoApi(unittest.TestCase):
     def setUp(self):
+        render_demo_art.ensure()
         server._catalog_cache.clear()
         server._catalog_cache.update({
             "library_mtime": None,

@@ -9,6 +9,7 @@ from faker import Faker
 
 import demo_config
 import demo_channels
+import demo_movies
 import demo_posters
 import demo_series
 
@@ -114,14 +115,16 @@ def _generated_movies(lang):
             entry, poster = _catalog_art("movies", category["id"], index)
             fields["title"] = entry["title"]
             fields["year"] = entry["year"]
-            # Sci-Fi and Animation are the first two home rows.
-            # Generated films there stay older so they are not repeated above.
-            if category["id"] == "22":
-                added_offset = 400
-            elif category["id"] == "23":
-                added_offset = 300
-            else:
-                added_offset = 0
+            copy = demo_movies.copy_for(entry["slug"], lang)
+            if copy:
+                fields["overview"] = copy["overview"]
+                fields["director"] = copy["director"]
+                fields["cast"] = copy["cast"]
+                fields["rating"] = copy["rating"]
+                fields["duration_secs"] = copy["duration_secs"]
+            # Recently added mixes the newest generated films from every row.
+            # Sci-Fi and Animation stay off that strip so the home rows are not repeated.
+            added_offset = _movie_added_offset(category["id"], index)
             rows.append(_movie_row(
                 stream_id=stream_id,
                 name=fields["title"],
@@ -133,7 +136,7 @@ def _generated_movies(lang):
                 cast=fields["cast"],
                 rating=fields["rating"],
                 poster=poster,
-                backdrop=_pick(_BACKDROPS[category["id"]], stream_id),
+                backdrop=_title_backdrop(entry["slug"]),
                 tmdb_id=0,
                 duration_secs=fields["duration_secs"],
                 added_offset=added_offset,
@@ -174,7 +177,7 @@ def _series(lang):
                 show_cast = copy["cast"]
                 show_rating = copy["rating"]
             added_offset = _series_added_offset(category["id"], index)
-            backdrop = _pick(_SERIES_BACKDROPS[category["id"]], series_id)
+            backdrop = _title_backdrop(entry["slug"])
             show_meta = _meta(
                 title=show_title,
                 overview=show_overview,
@@ -306,6 +309,19 @@ def _with_credit(overview):
     return f"{text} {credit}"
 
 
+def _movie_added_offset(category_id, index):
+    """Keep the recent movie strip colorful and distinct from the first home rows."""
+    if category_id == "22" and index <= 4:
+        return 480 - index
+    if category_id == "23" and index <= 4:
+        return 460 - index
+    if category_id == "22":
+        return 300 - index
+    if category_id == "23":
+        return 240 - index
+    return 0
+
+
 def _series_added_offset(category_id, index):
     """Recent series stay off the first two home rows and keep distinct posters."""
     if category_id == "32" and index <= 4:
@@ -420,20 +436,28 @@ def _catalog_art(kind, category_id, index):
     return entry, f"/demo-art/{kind}/{entry['slug']}.jpg"
 
 
-# Wide stills behind the posters. Heroes keep their real Blender art.
+def _title_backdrop(slug):
+    """Wide still that belongs to this title, not a shared category plate."""
+    return f"/demo-art/backdrops/{slug}.jpg"
+
+
+# Live channels still rotate through the shared category stills.
 _BACKDROPS = {
     "20": [f"/demo-art/backdrops/anim_{index:02d}.jpg" for index in range(1, 3)],
     "21": [f"/demo-art/backdrops/scifi_{index:02d}.jpg" for index in range(1, 3)],
     "22": [f"/demo-art/backdrops/thriller_{index:02d}.jpg" for index in range(1, 3)],
     "23": [f"/demo-art/backdrops/doc_{index:02d}.jpg" for index in range(1, 3)],
 }
-_SERIES_BACKDROPS = {
-    "30": _BACKDROPS["20"],
-    "31": _BACKDROPS["22"],
-    "32": _BACKDROPS["23"],
-    "33": _BACKDROPS["21"],
-}
-_ALL_BACKDROPS = [path for pool in _BACKDROPS.values() for path in pool]
+_ALL_BACKDROPS = [
+    "/demo-art/backdrops/moon_child.jpg",
+    "/demo-art/backdrops/neon_buzzcut.jpg",
+    "/demo-art/backdrops/rain_woman.jpg",
+    "/demo-art/backdrops/mist_sauropod.jpg",
+    "/demo-art/backdrops/aurora_photographer.jpg",
+    "/demo-art/backdrops/festival_lights.jpg",
+    "/demo-art/backdrops/rain_taxi.jpg",
+    "/demo-art/backdrops/visor_city.jpg",
+]
 
 
 def _pick(paths, stream_id):

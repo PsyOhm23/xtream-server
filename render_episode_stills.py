@@ -1,24 +1,23 @@
 """Cut a different 16:9 still from each series plate, one per episode.
 
-The series poster stays the cover. Each frame is a different crop, then a
-light color wash or a horizontal flip so neighboring rows do not match.
-Plates live in build/poster-plates.
+When the raw plate is gone, the committed fallback stills are copied.
+The series poster stays the cover.
 """
 
 import os
+import shutil
 
 from PIL import Image, ImageOps
 
 import demo_posters
+from render_demo_posters import plate_path
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PLATES = os.path.join(ROOT, "build", "poster-plates", "series")
+FALLBACK = os.path.join(ROOT, "demo_plates", "fallback", "episodes")
 OUT = os.path.join(ROOT, "demo_art", "episodes")
 WIDTH = 960
 HEIGHT = 540
 
-# Center (x, y) and zoom. Zoom 1 is the widest 16:9 slice that fits the plate.
-# The points sit in different corners so a portrait plate does not yield twelve faces.
 WINDOWS = (
     (0.50, 0.12, 1.00),
     (0.82, 0.18, 1.70),
@@ -34,7 +33,6 @@ WINDOWS = (
     (0.70, 0.74, 1.25),
 )
 
-# Tint and strength stay low. Odd frames are also mirrored.
 GRADES = (
     ((255, 255, 255), 0.00, False),
     ((150, 190, 230), 0.16, True),
@@ -75,7 +73,7 @@ def _treat(frame, index):
     return Image.blend(frame, wash, amount)
 
 
-def main():
+def render_all():
     os.makedirs(OUT, exist_ok=True)
     written = 0
     seen = set()
@@ -85,18 +83,30 @@ def main():
             if slug in seen:
                 continue
             seen.add(slug)
-            plate_path = os.path.join(PLATES, f"{slug}.jpg")
-            if not os.path.isfile(plate_path):
-                raise SystemExit(f"Missing plate: {plate_path}")
-            image = Image.open(plate_path).convert("RGB")
-            for index, window in enumerate(WINDOWS):
-                season = 1 if index < 6 else 2
-                episode = (index % 6) + 1
-                frame = _treat(_still(image, *window), index)
-                path = os.path.join(OUT, f"{slug}_s{season:02d}e{episode:02d}.jpg")
-                frame.save(path, "JPEG", quality=86, optimize=True)
-                written += 1
-    print(f"rendered {written} episode stills")
+            source = plate_path("series", slug)
+            if os.path.isfile(source):
+                image = Image.open(source).convert("RGB")
+                for index, window in enumerate(WINDOWS):
+                    season = 1 if index < 6 else 2
+                    episode = (index % 6) + 1
+                    frame = _treat(_still(image, *window), index)
+                    path = os.path.join(OUT, f"{slug}_s{season:02d}e{episode:02d}.jpg")
+                    frame.save(path, "JPEG", quality=86, optimize=True)
+                    written += 1
+                continue
+            for season in (1, 2):
+                for episode in range(1, 7):
+                    name = f"{slug}_s{season:02d}e{episode:02d}.jpg"
+                    fallback = os.path.join(FALLBACK, name)
+                    if not os.path.isfile(fallback):
+                        raise SystemExit(f"Missing episode fallback: {name}")
+                    shutil.copyfile(fallback, os.path.join(OUT, name))
+                    written += 1
+    return written
+
+
+def main():
+    print(f"rendered {render_all()} episode stills")
 
 
 if __name__ == "__main__":
